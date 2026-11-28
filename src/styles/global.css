@@ -24,6 +24,10 @@ body {
   text-rendering: optimizelegibility;
 }
 
+body {
+  min-width: 320px;
+}
+
 h1,
 h2,
 h3,
@@ -36,8 +40,8 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.008em;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--color-text);
 }
 
@@ -51,11 +55,88 @@ a:hover {
   text-underline-offset: 2px;
 }
 
+button {
+  color: inherit;
+}
+
 button,
 input,
 select,
 textarea {
   font: inherit;
+}
+
+input[type='checkbox']:not([role='switch']) {
+  display: inline-grid;
+  flex: 0 0 17px;
+  place-content: center;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 3px;
+  background: var(--color-surface);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+
+input[type='checkbox']:not([role='switch'])::before {
+  width: 8px;
+  height: 4px;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  content: '';
+  transform: rotate(-45deg) scale(0);
+}
+
+input[type='checkbox']:not([role='switch']):checked,
+input[type='checkbox']:not([role='switch']):indeterminate {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+input[type='checkbox']:not([role='switch']):checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+
+input[type='checkbox']:not([role='switch']):indeterminate::before {
+  width: 8px;
+  height: 2px;
+  border: 0;
+  border-radius: 1px;
+  background: #fff;
+  transform: none;
+}
+
+input[type='checkbox']:not([role='switch']):hover:not(:disabled):not(:checked):not(:indeterminate) {
+  border-color: var(--color-primary);
+}
+
+input[type='checkbox']:not([role='switch']):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+input[type='checkbox']:not([role='switch']):disabled {
+  background: var(--color-surface-muted);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (forced-colors: active) {
+  input[type='checkbox']:not([role='switch']) {
+    appearance: auto;
+    accent-color: Highlight;
+  }
+
+  input[type='checkbox']:not([role='switch'])::before {
+    content: none;
+  }
 }
 
 /* Native file pickers: same height and border as every other control. */
@@ -88,6 +169,11 @@ input[type='file']::file-selector-button:hover {
 
 ::selection {
   background: var(--color-accent-soft);
+}
+
+::placeholder {
+  color: #777f87;
+  opacity: 1;
 }
 
 :focus-visible {

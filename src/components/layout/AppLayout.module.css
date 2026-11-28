@@ -19,6 +19,7 @@
   width: 100%;
   max-width: 1480px;
   padding: var(--space-6) var(--space-6) var(--space-10);
+  margin-inline: auto;
 }
 
 .banners {

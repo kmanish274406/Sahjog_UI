@@ -16,7 +16,7 @@
   width: min(480px, 100%);
   padding: 28px 28px 24px;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
+  border-radius: 8px;
   background: var(--color-surface);
   box-shadow:
     0 1px 2px rgb(11 42 91 / 6%),
@@ -37,8 +37,8 @@
   width: 100%;
   min-height: 180px;
   overflow: hidden;
-  border-radius: 20px;
-  background: linear-gradient(135deg, var(--color-primary), #1b5fa8);
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--color-primary), #395a75);
   color: #fff;
 }
 
@@ -139,13 +139,13 @@
   height: 52px;
   margin-top: var(--space-4);
   border: 0;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #ff8a2b, #f2561b);
+  border-radius: 4px;
+  background: var(--color-accent);
   color: #fff;
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgb(242 86 27 / 28%);
+  box-shadow: 0 3px 8px rgb(78 52 26 / 14%);
   transition:
     transform 0.12s,
     box-shadow 0.12s;
@@ -153,7 +153,8 @@
 
 .start:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 22px rgb(242 86 27 / 34%);
+  background: var(--color-accent-strong);
+  box-shadow: 0 5px 12px rgb(78 52 26 / 18%);
 }
 
 .or {
@@ -177,7 +178,7 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-1);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 5px;
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 13px;
@@ -199,7 +200,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 6px;
 }
 
 .tintBlue {
