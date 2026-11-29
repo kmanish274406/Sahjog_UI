@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addressProblem,
   amountProblem,
+  cashAmountProblem,
   collect,
   emailProblem,
   integerProblem,
@@ -39,7 +40,8 @@ describe('form rules', () => {
   it('checks passwords', () => {
     expect(passwordProblem('', true)).toBeDefined()
     expect(passwordProblem('', false)).toBeUndefined()
-    expect(passwordProblem('12345', false)).toBeDefined()
+    expect(passwordProblem('123', false)).toBeDefined()
+    expect(passwordProblem('1234', false)).toBeUndefined()
     expect(passwordProblem('123456', true)).toBeUndefined()
   })
   it('checks addresses', () => {
@@ -58,6 +60,14 @@ describe('form rules', () => {
     expect(amountProblem('10.555')).toBeDefined()
     expect(amountProblem('499.50')).toBeUndefined()
     expect(amountProblem('9999999')).toBeDefined()
+  })
+  it('checks optional cash portions against a GST-inclusive booking total', () => {
+    expect(cashAmountProblem('', 120)).toBeUndefined()
+    expect(cashAmountProblem('30.50', 120)).toBeUndefined()
+    expect(cashAmountProblem('-1', 120)).toBeDefined()
+    expect(cashAmountProblem('30.555', 120)).toBeDefined()
+    expect(cashAmountProblem('120', 120)).toBeDefined()
+    expect(cashAmountProblem('121', 120)).toBeDefined()
   })
   it('checks optional percentages', () => {
     expect(optionalPercentProblem('')).toBeUndefined()

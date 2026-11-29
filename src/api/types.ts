@@ -461,6 +461,12 @@ export interface PlanDto {
 export interface PaymentOrderDto {
   id: string
   amount: number
+  preTaxAmount: number
+  taxAmount: number
+  taxRate: number
+  discount: number
+  cashAmount: number
+  bookingTotal: number
   method: string
   provider: string
   /** Created, Paid, Used, Failed or Refunded. */
@@ -544,6 +550,7 @@ export interface PlaceBookingRequest {
   couponCode?: string
   payMethod: string
   paymentId?: string
+  cashAmount?: number
 }
 
 export interface BookingDto {
@@ -563,12 +570,15 @@ export interface BookingDto {
   fee: number
   discount: number
   total: number
+  paidAmount: number
+  balanceDue: number
   taxAmount?: number
   taxRate?: number
   cancelFee: number
   commission: number
   techEarning: number
   paidWith: string
+  paymentStatus: string
   stage: string
   vendorId: number | null
   technicianId: number | null
@@ -576,12 +586,22 @@ export interface BookingDto {
   independent: boolean
   otp: string | null
   createdAt: string
+  assignedAt?: string | null
+  startedAt?: string | null
+  completedAt?: string | null
+  workingMinutes?: number
 }
 
 export interface PlacedBookingDto {
   booking: BookingDto
   wallet: number
   couponUsed: boolean
+}
+
+export interface InvoiceDto {
+  invoiceNumber: string
+  issuedAt: string
+  html: string
 }
 
 export interface CancelQuoteDto {
@@ -689,7 +709,12 @@ export interface CategoryShareDto {
 
 export interface ReportDto {
   totalBookings: number
+  completedBookings: number
+  pendingBookings: number
+  cancelledBookings: number
   totalRevenue: number
+  totalPaid: number
+  totalBalance: number
   shares: CategoryShareDto[]
 }
 

@@ -189,7 +189,7 @@ function StaffForm({
             required={isNew}
             type="password"
             autoComplete="new-password"
-            placeholder={isNew ? 'At least 6 characters' : 'Leave empty to keep it'}
+            placeholder={isNew ? 'At least 4 characters' : 'Leave empty to keep it'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={problem('password')}

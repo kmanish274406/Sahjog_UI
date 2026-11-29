@@ -41,6 +41,7 @@ export default function CatalogPage() {
   const [tab, setTab] = useState<Tab>('services')
   const [term, setTerm] = useState('')
   const [editingService, setEditingService] = useState<ServiceDto | 'new' | null>(null)
+  const [newServiceCategoryId, setNewServiceCategoryId] = useState<number | null>(null)
   const [editingCategory, setEditingCategory] = useState<CategoryDto | 'new' | null>(null)
 
   const can = usePermission()
@@ -194,7 +195,12 @@ export default function CatalogPage() {
         actions={
           currentTab === 'services' ? (
             <Can permission={PERMISSIONS.serviceAdd}>
-              <Button onClick={() => setEditingService('new')}>
+              <Button
+                onClick={() => {
+                  setNewServiceCategoryId(null)
+                  setEditingService('new')
+                }}
+              >
                 <Plus size={16} aria-hidden="true" /> Add service
               </Button>
             </Can>
@@ -248,13 +254,17 @@ export default function CatalogPage() {
       <Modal
         open={editingService !== null}
         title={editingService === 'new' ? 'Add a service' : 'Edit service'}
-        onClose={() => setEditingService(null)}
+        onClose={() => {
+          setEditingService(null)
+          setNewServiceCategoryId(null)
+        }}
       >
         {editingService !== null && (
           <ServiceForm
             key={editingService === 'new' ? 'new' : editingService.id}
             editing={editingService}
             categories={categories.data ?? []}
+            initialCategoryId={newServiceCategoryId}
             onDone={() => setEditingService(null)}
           />
         )}
@@ -268,6 +278,12 @@ export default function CatalogPage() {
           <CategoryForm
             key={editingCategory === 'new' ? 'new' : editingCategory.id}
             editing={editingCategory}
+            services={services.data ?? []}
+            onAddService={(categoryId) => {
+              setNewServiceCategoryId(categoryId)
+              setEditingService('new')
+            }}
+            onEditService={(service) => setEditingService(service)}
             onDone={() => setEditingCategory(null)}
           />
         )}
@@ -279,14 +295,18 @@ export default function CatalogPage() {
 function ServiceForm({
   editing,
   categories,
+  initialCategoryId,
   onDone,
 }: {
   editing: ServiceDto | 'new'
   categories: CategoryDto[]
+  initialCategoryId: number | null
   onDone: () => void
 }) {
   const s = editing === 'new' ? null : editing
-  const [categoryId, setCategoryId] = useState(String(s?.categoryId ?? ''))
+  const [categoryId, setCategoryId] = useState(
+    String(s?.categoryId ?? initialCategoryId ?? ''),
+  )
   const [name, setName] = useState(s?.name ?? '')
   const [short, setShort] = useState(s?.short ?? '')
   const [emoji, setEmoji] = useState(s?.emoji ?? '🛠️')
@@ -397,7 +417,19 @@ function ServiceForm({
   )
 }
 
-function CategoryForm({ editing, onDone }: { editing: CategoryDto | 'new'; onDone: () => void }) {
+function CategoryForm({
+  editing,
+  services,
+  onAddService,
+  onEditService,
+  onDone,
+}: {
+  editing: CategoryDto | 'new'
+  services: ServiceDto[]
+  onAddService: (categoryId: number) => void
+  onEditService: (service: ServiceDto) => void
+  onDone: () => void
+}) {
   const c = editing === 'new' ? null : editing
   const [name, setName] = useState(c?.name ?? '')
   const [description, setDescription] = useState(c?.description ?? '')
@@ -465,6 +497,47 @@ function CategoryForm({ editing, onDone }: { editing: CategoryDto | 'new'; onDon
         checked={active}
         onChange={(e) => setActive(e.target.checked)}
       />
+      {c && (
+        <div className={shared.stackTight}>
+          <div className={shared.row} style={{ justifyContent: 'space-between' }}>
+            <strong>Services in this category</strong>
+            <Can permission={PERMISSIONS.serviceAdd}>
+              <Button type="button" size="sm" onClick={() => onAddService(c.id)}>
+                <Plus size={15} aria-hidden="true" /> Add service
+              </Button>
+            </Can>
+          </div>
+          {services.filter((service) => service.categoryId === c.id).length === 0 ? (
+            <span className={shared.muted}>No services in this category yet.</span>
+          ) : (
+            services
+              .filter((service) => service.categoryId === c.id)
+              .map((service) => (
+                <div
+                  key={service.id}
+                  className={shared.row}
+                  style={{ justifyContent: 'space-between', gap: 12 }}
+                >
+                  <span>
+                    {service.emoji} <strong>{service.name}</strong>
+                    <span className={shared.muted}> - {formatCurrency(service.basePrice)}</span>
+                  </span>
+                  <Can permission={PERMISSIONS.serviceEdit}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Edit ${service.name}`}
+                      onClick={() => onEditService(service)}
+                    >
+                      <Pencil size={15} />
+                    </Button>
+                  </Can>
+                </div>
+              ))
+          )}
+        </div>
+      )}
       {save.isError && <Alert tone="danger">{save.error.message}</Alert>}
       <div className={shared.formActions}>
         <Button variant="secondary" onClick={onDone}>

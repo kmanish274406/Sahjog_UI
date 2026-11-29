@@ -34,7 +34,7 @@ export function phoneProblem(value: string): Problem {
 
 export function passwordProblem(value: string, required: boolean): Problem {
   if (value === '') return required ? 'Enter a password.' : undefined
-  if (value.length < 6) return 'The password must be at least 6 characters.'
+  if (value.length < 4) return 'The password must be at least 4 characters.'
   if (value.length > 100) return 'The password can be at most 100 characters.'
   return undefined
 }
@@ -69,6 +69,14 @@ export function feeProblem(value: string, label = 'amount', max = 1_000_000): Pr
   if (n > max) return `The ${label} can be at most ${max.toLocaleString('en-IN')}.`
   if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return 'Use at most two decimal places.'
   return undefined
+}
+
+/** An optional cash remainder that must stay below the GST-inclusive booking total. */
+export function cashAmountProblem(value: string, total: number): Problem {
+  if (value.trim() === '') return undefined
+  const problem = feeProblem(value, 'cash amount', total)
+  if (problem) return problem
+  return Number(value) >= total ? 'Cash due must be less than the booking total.' : undefined
 }
 
 /** An optional percentage from 0 to 100. */
