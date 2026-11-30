@@ -360,6 +360,7 @@ export interface ServiceDto {
   name: string
   short: string
   emoji: string
+  image: string | null
   basePrice: number
   commission: number
   active: boolean
@@ -393,6 +394,7 @@ export interface SaveServiceRequest {
   name?: string
   short?: string
   emoji?: string
+  image?: string | null
   basePrice?: number
   commission?: number
   active?: boolean
@@ -585,11 +587,14 @@ export interface BookingDto {
   technician: string | null
   independent: boolean
   otp: string | null
+  otpExpiresAt?: string | null
   createdAt: string
   assignedAt?: string | null
   startedAt?: string | null
   completedAt?: string | null
   workingMinutes?: number
+  workStage: number
+  expectedHours?: number | null
 }
 
 export interface PlacedBookingDto {

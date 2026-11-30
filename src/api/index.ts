@@ -220,6 +220,8 @@ export const api = {
       post<BookingDto>(`/api/bookings/${enc(code)}/assign`, { technicianId }),
     take: (code: string) => post<BookingDto>(`/api/bookings/${enc(code)}/take`),
     start: (code: string) => post<BookingDto>(`/api/bookings/${enc(code)}/start`),
+    resendCompletionOtp: (code: string) =>
+      post<BookingDto>(`/api/bookings/${enc(code)}/otp/resend`),
     complete: (code: string, otp: string) =>
       post<BookingDto>(`/api/bookings/${enc(code)}/complete`, { otp }),
     recordCashPayment: (code: string, amount: number) =>

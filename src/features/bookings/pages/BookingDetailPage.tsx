@@ -56,13 +56,15 @@ export default function BookingDetailPage() {
               description={`Booking ${b.id} · placed ${formatDateTime(b.createdAt)}`}
               actions={
                 <div className={shared.row}>
-                  <Button
-                    variant="secondary"
-                    loading={invoice.isPending}
-                    onClick={() => void downloadBill()}
-                  >
-                    Download invoice
-                  </Button>
+                  {b.stage === 'Completed' && (
+                    <Button
+                      variant="secondary"
+                      loading={invoice.isPending}
+                      onClick={() => void downloadBill()}
+                    >
+                      Download invoice
+                    </Button>
+                  )}
                   <StageBadge stage={b.stage} />
                 </div>
               }

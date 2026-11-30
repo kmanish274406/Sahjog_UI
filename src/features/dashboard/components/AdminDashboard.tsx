@@ -6,8 +6,8 @@ import { QueryState } from '@/components/feedback/QueryState'
 import { Grid } from '@/components/layout/Grid'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert, Button, DataTable, Panel, StatCard } from '@/components/ui'
-import { bookingPath, ROUTES } from '@/config/routes'
 import { PERMISSIONS } from '@/config/permissions'
+import { bookingPath, ROUTES } from '@/config/routes'
 import { StageBadge } from '@/features/bookings/components/StageBadge'
 import { useApiQuery } from '@/hooks/useApi'
 import { usePermission } from '@/hooks/usePermission'
@@ -19,6 +19,7 @@ export function AdminDashboard() {
   const canViewDashboard = can(PERMISSIONS.dashboardView)
   const canViewReports = can(PERMISSIONS.reportView)
   const canViewBookings = can(PERMISSIONS.bookingView)
+  const canViewUsers = can(PERMISSIONS.userView)
   const summary = useApiQuery(['admin', 'summary'], api.admin.summary, {
     enabled: can.loaded && canViewDashboard && canViewReports,
   })
@@ -29,7 +30,14 @@ export function AdminDashboard() {
     enabled: can.loaded && canViewDashboard && canViewBookings,
     refetchInterval: 30_000,
   })
+  const vendors = useApiQuery(['admin', 'users', 'Vendor'], () => api.admin.users('Vendor'), {
+    enabled: can.loaded && canViewDashboard && canViewUsers,
+    refetchInterval: 30_000,
+  })
   const s = summary.data
+  const pendingVendors = (vendors.data ?? []).filter(
+    (vendor) => vendor.approvalStatus === 'pending',
+  )
   const recent = [...(bookings.data ?? [])]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 8)
@@ -39,6 +47,38 @@ export function AdminDashboard() {
       <PageHeader title="Dashboard" description="How your business is doing." />
       {can.loaded && !canViewDashboard && (
         <Alert tone="info">You do not have permission to view the dashboard.</Alert>
+      )}
+      {canViewDashboard && canViewUsers && (
+        <QueryState isLoading={vendors.isLoading} error={vendors.error}>
+          {pendingVendors.length > 0 && (
+            <Panel
+              title={`Pending vendor approvals (${pendingVendors.length})`}
+              subtitle="These vendors are waiting for your review."
+              actions={
+                <Link to={ROUTES.users}>
+                  <Button size="sm" variant="secondary">
+                    Review vendors
+                  </Button>
+                </Link>
+              }
+              flush
+            >
+              <DataTable
+                rows={pendingVendors}
+                getRowId={(vendor) => String(vendor.id)}
+                emptyMessage="No pending vendor approvals."
+                columns={[
+                  {
+                    key: 'business',
+                    header: 'Business',
+                    render: (vendor) => vendor.business || vendor.name,
+                  },
+                  { key: 'owner', header: 'Owner', render: (vendor) => vendor.name },
+                ]}
+              />
+            </Panel>
+          )}
+        </QueryState>
       )}
       {canViewDashboard && canViewReports && (
         <QueryState isLoading={summary.isLoading} error={summary.error}>

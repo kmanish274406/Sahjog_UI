@@ -34,6 +34,7 @@ const SECTION_LABELS: Record<string, string> = {
   payment: 'Payment methods',
   'plan-vendor': 'Vendor plan features',
   'plan-technician': 'Technician plan features',
+  'work-stage': 'Technician work stages',
 }
 
 export default function ContentPage() {
@@ -115,7 +116,7 @@ export default function ContentPage() {
     <div className={shared.stack}>
       <PageHeader
         title="App texts & slots"
-        description="Everything customers read in the apps comes from here: the greeting, banners, time slots and payment labels."
+        description="App text, banners, time slots, payment labels and technician work-stage names are managed here."
         actions={
           <Can permission={PERMISSIONS.contentAdd}>
             <Button onClick={() => setEditing('new')}>
