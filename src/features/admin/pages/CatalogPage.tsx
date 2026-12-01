@@ -304,9 +304,7 @@ function ServiceForm({
   onDone: () => void
 }) {
   const s = editing === 'new' ? null : editing
-  const [categoryId, setCategoryId] = useState(
-    String(s?.categoryId ?? initialCategoryId ?? ''),
-  )
+  const [categoryId, setCategoryId] = useState(String(s?.categoryId ?? initialCategoryId ?? ''))
   const [name, setName] = useState(s?.name ?? '')
   const [short, setShort] = useState(s?.short ?? '')
   const [emoji, setEmoji] = useState(s?.emoji ?? '🛠️')

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
+import { Spinner } from '@/components/ui/Spinner'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PERMISSIONS } from '@/config/permissions'
 import type { PermissionRule } from '@/config/permissions'
@@ -188,9 +189,11 @@ const appRoutes: RouteObject[] = guarded.map(({ roles, permission, routes }) => 
 export const routes: RouteObject[] = [
   {
     path: ROUTES.login,
+    HydrateFallback: () => <Spinner label="Loading page" />,
     lazy: () => import('@/features/auth/pages/LoginPage').then((m) => ({ Component: m.LoginPage })),
   },
   {
+    HydrateFallback: () => <Spinner label="Loading page" />,
     element: <ProtectedRoute />,
     children: [{ element: <AppLayout />, children: appRoutes }],
   },

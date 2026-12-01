@@ -358,7 +358,7 @@ function CreateForm({
           label="Admin password"
           type="password"
           autoComplete="new-password"
-          placeholder="Leave empty to use the default"
+          placeholder="Leave empty to generate a random password"
           value={form.adminPassword}
           onChange={set('adminPassword')}
         />
