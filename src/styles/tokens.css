@@ -1,63 +1,63 @@
 :root {
-  /* Surfaces & ink: cool paper, deep navy ink */
-  --color-bg: #f3f6fb;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f1f6fb;
-  --color-border: #e1e9f2;
-  --color-border-strong: #c3ccdb;
-  --color-text: #0e2347;
-  --color-text-muted: #5a6e8c;
-  --color-text-subtle: #8d9cb3;
+  /* Warm paper and ink give the workspace a restrained, editorial feel. */
+  --color-bg: #f4f1e9;
+  --color-surface: #fffefa;
+  --color-surface-muted: #f5f1e8;
+  --color-border: #e5ded2;
+  --color-border-strong: #c9bfaf;
+  --color-text: #1d2c3b;
+  --color-text-muted: #5b6672;
+  --color-text-subtle: #737d87;
 
-  /* Brand: Sahjog navy + saffron orange */
-  --color-primary: #082c54;
-  --color-primary-hover: #051f3d;
-  --color-primary-soft: #e8f1fb;
-  --color-accent: #ff7610;
-  --color-accent-strong: #c75300;
-  --color-accent-soft: #fff0e3;
+  /* Sahjog's ink blue and quiet brass. */
+  --color-primary: #203a56;
+  --color-primary-hover: #172d44;
+  --color-primary-soft: #e8edf1;
+  --color-accent: #a96c31;
+  --color-accent-strong: #83501f;
+  --color-accent-soft: #f4eadb;
 
   /* Status (always paired with a label) */
-  --color-success: #12805c;
-  --color-success-soft: #e3f6ee;
-  --color-warning: #a86400;
-  --color-warning-soft: #fbefd5;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-info: #0f4f8a;
-  --color-info-soft: #e8f1fb;
-  --color-neutral-soft: #e9edf3;
+  --color-success: #326b53;
+  --color-success-soft: #e8f1eb;
+  --color-warning: #8a5a18;
+  --color-warning-soft: #f6efdf;
+  --color-danger: #a13932;
+  --color-danger-soft: #f7e9e6;
+  --color-info: #345b78;
+  --color-info-soft: #e8edf1;
+  --color-neutral-soft: #ece9e2;
 
   /* Chart categorical order (validated for colour-vision separation) */
-  --chart-1: #1f5ea8;
-  --chart-2: #e8690b;
-  --chart-3: #2a9d8f;
-  --chart-4: #a4457a;
-  --chart-5: #d0663f;
-  --chart-grid: #e6eaf1;
+  --chart-1: #345b78;
+  --chart-2: #b77735;
+  --chart-3: #4b806d;
+  --chart-4: #855a72;
+  --chart-5: #a45e48;
+  --chart-grid: #e8e2d7;
 
   /* Sidebar */
-  --sidebar-bg: #071f3b;
-  --sidebar-border: rgb(255 255 255 / 8%);
-  --sidebar-text: #a7b4c7;
+  --sidebar-bg: #192d41;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-text: #c0c8ce;
   --sidebar-text-strong: #ffffff;
-  --sidebar-hover: rgb(255 255 255 / 6%);
-  --sidebar-active: rgb(255 255 255 / 10%);
+  --sidebar-hover: rgb(255 255 255 / 7%);
+  --sidebar-active: rgb(255 255 255 / 11%);
 
   /* Layout */
   --sidebar-width: 252px;
   --sidebar-width-collapsed: 72px;
-  --topbar-height: 60px;
+  --topbar-height: 64px;
 
   /* Controls share one height so a row of fields, buttons and filters always lines up. */
   --control-height: 38px;
   --control-height-sm: 30px;
 
-  --radius-sm: 5px;
+  --radius-sm: 6px;
   --radius-md: 8px;
-  --shadow-sm: 0 1px 2px rgb(15 27 45 / 5%), 0 0 0 1px rgb(15 27 45 / 0%);
-  --shadow-md: 0 16px 40px rgb(15 27 45 / 18%);
-  --focus-ring: 0 0 0 3px rgb(8 44 84 / 18%);
+  --shadow-sm: 0 1px 3px rgb(31 39 47 / 7%);
+  --shadow-md: 0 14px 36px rgb(31 39 47 / 14%);
+  --focus-ring: 0 0 0 3px rgb(32 58 86 / 18%);
 
   --space-1: 4px;
   --space-2: 8px;

@@ -43,12 +43,14 @@ describe('request', () => {
   })
 
   it('throws the server message as an ApiError', async () => {
-    fetchMock.mockResolvedValueOnce(fail(400, 'Wrong OTP. Demo OTP is 123456.'))
+    fetchMock.mockResolvedValueOnce(
+      fail(400, 'Invalid OTP. Please check the code and try again. Demo OTP is 123456.'),
+    )
 
     await expect(
       request('/api/auth/customer/verify', { method: 'POST', body: {}, auth: false }),
     ).rejects.toMatchObject({
-      message: 'Wrong OTP. Demo OTP is 123456.',
+      message: 'Invalid OTP. Please check the code and try again. Demo OTP is 123456.',
       status: 400,
     })
   })

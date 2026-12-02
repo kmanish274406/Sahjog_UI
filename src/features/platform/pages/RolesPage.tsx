@@ -40,12 +40,14 @@ function AdminRoleMatrix({ data }: { data: RoleAccessDto }) {
   })
   const changed =
     granted.size !== data.accessIds.length || data.accessIds.some((id) => !granted.has(id))
+  const allGranted = data.catalog.every((permission) => granted.has(permission.accessId))
 
   return (
     <>
       <Alert tone="info">
         These control each client Admin&apos;s menus and actions. Feature switches are an additional
-        gate, so disabled features stay hidden and unavailable.
+        gate, so disabled features stay hidden and unavailable. Platform-only permissions are never
+        available to client Admins.
       </Alert>
       <Panel title="Admin" flush>
         <AccessMatrix catalog={data.catalog} granted={granted} onChange={setGranted} />
@@ -53,6 +55,15 @@ function AdminRoleMatrix({ data }: { data: RoleAccessDto }) {
       {save.isError && <Alert tone="danger">{save.error.message}</Alert>}
       <Can permission={PERMISSIONS.adminRoleEdit}>
         <div className={shared.formActions}>
+          <Button
+            variant="secondary"
+            disabled={allGranted}
+            onClick={() =>
+              setGranted(new Set(data.catalog.map((permission) => permission.accessId)))
+            }
+          >
+            Grant all business permissions
+          </Button>
           <Button
             variant="secondary"
             disabled={!changed}

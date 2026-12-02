@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert, Button, Checkbox, Input, Panel, Select, Textarea } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { bookingPath } from '@/config/routes'
+import { cashAmountProblem } from '@/domain/form-rules'
 import { PlaceSearch } from '@/features/addresses/components/PlaceSearch'
 import { fill, useContent, useSettings } from '@/features/catalog/hooks/useCatalog'
 import { usePaymentFlow } from '@/features/payments/hooks/usePaymentFlow'
@@ -41,12 +42,31 @@ export default function CheckoutPage() {
   const [couponCode, setCouponCode] = useState('')
   const [coupon, setCoupon] = useState<CouponResult | null>(null)
   const [method, setMethod] = useState('')
+  const [cashAmounts, setCashAmounts] = useState<Record<string, string>>({})
   const [progress, setProgress] = useState('')
   // A booking can be made for today and up to 60 days ahead; worked out once, not on every render.
   const [window_] = useState(() => ({
     today: toIsoDay(new Date()),
     last: toIsoDay(new Date(Date.now() + 60 * 86_400_000)),
   }))
+  const onlineMethod =
+    Boolean(settings.data?.onlinePayments) && method !== 'Wallet' && method !== 'Cash'
+  const fee = settings.data?.platformFee ?? 0
+  const discount = coupon?.valid ? coupon.discount : 0
+  const serviceSubtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0)
+  const feeTotal = items.reduce((sum, item) => sum + (item.vendorServiceId ? fee : 0), 0)
+  const taxTotal = items.reduce((sum, item) => {
+    const taxable = item.price * item.qty + (item.vendorServiceId ? fee : 0)
+    return sum + Math.round(taxable * 0.18 * 100) / 100
+  }, 0)
+  const total = serviceSubtotal + feeTotal + taxTotal - discount
+  const cashDueTotal =
+    method === 'Cash'
+      ? total
+      : items.reduce((sum, item) => {
+          const value = Number(cashAmounts[item.id] ?? 0)
+          return sum + (Number.isFinite(value) ? value : 0)
+        }, 0)
 
   const checkCoupon = useApiMutation((code: string) => api.customer.checkCoupon(code), {
     meta: { inline: true },
@@ -60,7 +80,6 @@ export default function CheckoutPage() {
   const place = useApiMutation(
     async () => {
       if (!settings.data) throw new ApiError('Settings are still loading.')
-      const online = settings.data.onlinePayments && method !== 'Wallet'
       if (usingNew && saveNew)
         await api.customer.addAddress({
           label: newLabel.trim() || 'Home',
@@ -84,8 +103,9 @@ export default function CheckoutPage() {
           // The coupon is for the first booking only; the server refuses it a second time.
           couponCode: index === 0 && coupon?.valid ? couponCode.trim() : undefined,
           payMethod: method,
+          cashAmount: onlineMethod ? Number(cashAmounts[item.id] ?? 0) : 0,
         }
-        if (online) {
+        if (onlineMethod) {
           setProgress(
             `Waiting for your payment${items.length > 1 ? ` (${index + 1} of ${items.length})` : ''}…`,
           )
@@ -122,9 +142,6 @@ export default function CheckoutPage() {
   if (items.length === 0 && !place.isPending && !place.isSuccess)
     return <Navigate to={ROUTES.cart} replace />
 
-  const fee = settings.data?.platformFee ?? 0
-  const discount = coupon?.valid ? coupon.discount : 0
-
   const methods = Object.entries(settings.data?.paymentMethods ?? {})
     .filter(([name, on]) => on && (name !== 'Wallet' || settings.data?.features.wallet === true))
     .map(([name]) => name)
@@ -141,7 +158,17 @@ export default function CheckoutPage() {
       ? 'Choose or enter an address.'
       : !method
         ? 'Choose how you want to pay.'
-        : ''
+        : onlineMethod &&
+            items.some((item, index) => {
+              const itemFee = item.vendorServiceId ? fee : 0
+              const itemTax = Math.round((item.price * item.qty + itemFee) * 0.18 * 100) / 100
+              const itemTotal =
+                item.price * item.qty + itemFee + itemTax - (index === 0 ? discount : 0)
+              const value = cashAmounts[item.id] ?? ''
+              return cashAmountProblem(value, itemTotal) !== undefined
+            })
+          ? 'Cash due at the visit must be less than each booking total.'
+          : ''
 
   return (
     <div className={shared.stack}>
@@ -188,6 +215,19 @@ export default function CheckoutPage() {
                       value={item.notes}
                       onChange={(e) => update(item.id, { notes: e.target.value })}
                     />
+                    {onlineMethod && (
+                      <Input
+                        label="Cash due at service (optional)"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        hint="The remaining amount is paid online now."
+                        value={cashAmounts[item.id] ?? ''}
+                        onChange={(e) =>
+                          setCashAmounts((current) => ({ ...current, [item.id]: e.target.value }))
+                        }
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -335,14 +375,36 @@ export default function CheckoutPage() {
                       <td>{formatCurrency(i.price * i.qty)}</td>
                     </tr>
                   ))}
+                  {feeTotal > 0 && (
+                    <tr>
+                      <td>Platform fee</td>
+                      <td>{formatCurrency(feeTotal)}</td>
+                    </tr>
+                  )}
                   <tr>
-                    <td>Platform fee</td>
-                    <td>{formatCurrency(fee * items.length)}</td>
+                    <td>GST (18%)</td>
+                    <td>{formatCurrency(taxTotal)}</td>
                   </tr>
                   {discount > 0 && (
                     <tr>
                       <td>Coupon</td>
                       <td className={shared.positive}>− {formatCurrency(discount)}</td>
+                    </tr>
+                  )}
+                  <tr className={shared.total}>
+                    <td>Total including GST</td>
+                    <td>{formatCurrency(total)}</td>
+                  </tr>
+                  {cashDueTotal > 0 && cashDueTotal < total && (
+                    <tr>
+                      <td>Cash due at service</td>
+                      <td>{formatCurrency(cashDueTotal)}</td>
+                    </tr>
+                  )}
+                  {onlineMethod && cashDueTotal > 0 && cashDueTotal < total && (
+                    <tr>
+                      <td>Pay online now</td>
+                      <td>{formatCurrency(total - cashDueTotal)}</td>
                     </tr>
                   )}
                 </tbody>
@@ -366,7 +428,11 @@ export default function CheckoutPage() {
                   disabled={missing !== ''}
                   onClick={() => place.mutate(undefined)}
                 >
-                  {method === 'Wallet' ? 'Confirm booking' : 'Pay & confirm'}
+                  {method === 'Cash'
+                    ? 'Confirm booking · pay by cash'
+                    : method === 'Wallet'
+                      ? 'Confirm booking'
+                      : 'Pay & confirm'}
                 </Button>
               </div>
               {progress && (

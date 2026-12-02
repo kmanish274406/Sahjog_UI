@@ -9,6 +9,7 @@ export const PERMISSIONS = {
   clientActivate: 'CLIENT_ACTIVATE',
   clientFeatures: 'CLIENT_FEATURES',
   clientCatalog: 'CLIENT_CATALOG',
+  mailSend: 'MAIL_SEND',
   masterView: 'MASTER_VIEW',
   masterAdd: 'MASTER_ADD',
   masterEdit: 'MASTER_EDIT',

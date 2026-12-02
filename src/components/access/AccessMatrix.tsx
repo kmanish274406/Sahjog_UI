@@ -65,6 +65,8 @@ export function AccessMatrix({
   }
   const idsOf = (list: Row[]) => list.flatMap((r) => [...r.cells.values()].map((c) => c.accessId))
   const allOf = (ids: string[]) => ids.length > 0 && ids.every((id) => granted.has(id))
+  const someOf = (ids: string[]) => ids.some((id) => granted.has(id)) && !allOf(ids)
+  const grantedCount = catalog.filter((item) => granted.has(item.accessId)).length
 
   return (
     <div>
@@ -82,7 +84,7 @@ export function AccessMatrix({
           Clear all
         </Button>
         <span className={styles.summary}>
-          {granted.size} of {catalog.length} granted
+          {grantedCount} of {catalog.length} granted
         </span>
       </div>
       <div className={styles.wrap}>
@@ -98,6 +100,9 @@ export function AccessMatrix({
                       <input
                         type="checkbox"
                         checked={allOf(ids)}
+                        ref={(element) => {
+                          if (element) element.indeterminate = someOf(ids)
+                        }}
                         onChange={(e) => setMany(ids, e.target.checked)}
                         aria-label={`${actionLabel(action)} on every screen`}
                       />
@@ -123,6 +128,7 @@ export function AccessMatrix({
                   locked={locked}
                   setMany={setMany}
                   allOf={allOf}
+                  someOf={someOf}
                 />
               )
             })}
@@ -149,6 +155,7 @@ function ModuleRows({
   locked,
   setMany,
   allOf,
+  someOf,
 }: {
   module: string
   rows: Row[]
@@ -158,6 +165,7 @@ function ModuleRows({
   locked: Set<string>
   setMany: (ids: string[], on: boolean) => void
   allOf: (ids: string[]) => boolean
+  someOf: (ids: string[]) => boolean
 }) {
   return (
     <>
@@ -167,6 +175,9 @@ function ModuleRows({
             <input
               type="checkbox"
               checked={allOf(moduleIds)}
+              ref={(element) => {
+                if (element) element.indeterminate = someOf(moduleIds)
+              }}
               onChange={(e) => setMany(moduleIds, e.target.checked)}
               aria-label={`Every permission under ${module}`}
             />
@@ -186,6 +197,9 @@ function ModuleRows({
                 <input
                   type="checkbox"
                   checked={allOf(rowIds)}
+                  ref={(element) => {
+                    if (element) element.indeterminate = someOf(rowIds)
+                  }}
                   onChange={(e) => setMany(rowIds, e.target.checked)}
                   aria-label={`Every permission on ${row.resource}`}
                 />

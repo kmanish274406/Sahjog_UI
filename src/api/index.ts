@@ -19,6 +19,7 @@ import type {
   FeatureDefDto,
   Features,
   MastersDto,
+  InvoiceDto,
   NoticeListDto,
   PaymentMethodDefDto,
   PlanTemplateDto,
@@ -219,8 +220,13 @@ export const api = {
       post<BookingDto>(`/api/bookings/${enc(code)}/assign`, { technicianId }),
     take: (code: string) => post<BookingDto>(`/api/bookings/${enc(code)}/take`),
     start: (code: string) => post<BookingDto>(`/api/bookings/${enc(code)}/start`),
+    resendCompletionOtp: (code: string) =>
+      post<BookingDto>(`/api/bookings/${enc(code)}/otp/resend`),
     complete: (code: string, otp: string) =>
       post<BookingDto>(`/api/bookings/${enc(code)}/complete`, { otp }),
+    recordCashPayment: (code: string, amount: number) =>
+      post<BookingDto>(`/api/bookings/${enc(code)}/cash-payment`, { amount }),
+    invoice: (code: string) => request<InvoiceDto>(`/api/bookings/${enc(code)}/invoice`),
   },
 
   payments: {

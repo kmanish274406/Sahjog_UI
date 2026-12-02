@@ -7,7 +7,7 @@ import type { BookingStage } from '@/domain/types'
 import { useContent } from '@/features/catalog/hooks/useCatalog'
 import { useApiMutation, useApiQuery } from '@/hooks/useApi'
 import shared from '@/styles/shared.module.css'
-import { formatCurrency, toIsoDay } from '@/utils/format'
+import { formatCurrency, formatDateTime, toIsoDay } from '@/utils/format'
 
 export interface BookingActionsProps {
   booking: BookingDto
@@ -40,6 +40,9 @@ function CustomerActions({ booking }: { booking: BookingDto }) {
           <Alert tone="info" title="Your job-closing OTP">
             Give this code to the technician <strong>only when the work is finished</strong>:{' '}
             <strong style={{ fontSize: 20, letterSpacing: 3 }}>{booking.otp}</strong>
+            {booking.otpExpiresAt && (
+              <> This code expires at {formatDateTime(booking.otpExpiresAt)}.</>
+            )}
           </Alert>
         )}
         <div className={shared.row}>
@@ -272,7 +275,10 @@ function TechnicianActions({ booking, meId }: { booking: BookingDto; meId: numbe
   })
   const [otp, setOtp] = useState(booking.otp ?? '')
   const complete = useApiMutation(() => api.bookings.complete(booking.id, otp.trim()), {
-    meta: { success: 'Job completed. Well done!' },
+    meta: { inline: true, success: 'Job completed. Well done!' },
+  })
+  const resendOtp = useApiMutation(() => api.bookings.resendCompletionOtp(booking.id), {
+    meta: { success: 'A new completion OTP was sent to the customer.' },
   })
   const mine = booking.technicianId === meId
 
@@ -322,7 +328,17 @@ function TechnicianActions({ booking, meId }: { booking: BookingDto; meId: numbe
             <Button type="submit" loading={complete.isPending} disabled={otp.length !== 4}>
               Complete job
             </Button>
+            <Button
+              variant="secondary"
+              loading={resendOtp.isPending}
+              disabled={complete.isPending}
+              onClick={() => resendOtp.mutate(undefined)}
+            >
+              Request new OTP
+            </Button>
           </div>
+          {complete.isError && <Alert tone="danger">{complete.error.message}</Alert>}
+          {resendOtp.isError && <Alert tone="danger">{resendOtp.error.message}</Alert>}
         </form>
       </Panel>
     )
