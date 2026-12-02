@@ -117,7 +117,7 @@ export default function ClientDetailPage() {
             <Can permission={PERMISSIONS.clientFeatures}>
               <Panel
                 title="Features"
-                subtitle="Choose what this business's admin can see and use. A switched-off feature is hidden and refused by the server."
+                subtitle="Choose optional features and web-console roles for this client. Disabled product features are refused by the API; disabled non-admin web logins are hidden and blocked in the console. Mobile sign-in is unchanged."
               >
                 <div className={shared.stackTight}>
                   {featureDefs.map((f) => (

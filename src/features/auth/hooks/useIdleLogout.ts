@@ -6,8 +6,8 @@ import { signOut } from '../utils/session'
 const EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const
 
 /**
- * Signs the person out after `minutes` without a click, key press or scroll, the same limit the API puts on
- * a refresh token. A hidden tab is judged by the clock, not by timers, because browsers slow those down.
+ * Signs the person out after `minutes` without a click, key press or scroll, matching the API's
+ * refresh-token idle limit. A hidden tab is judged by the clock, not by timers, because browsers slow those down.
  */
 export function useIdleLogout(minutes: number = env.idleLogoutMinutes) {
   useEffect(() => {
@@ -18,7 +18,8 @@ export function useIdleLogout(minutes: number = env.idleLogoutMinutes) {
     }
     const check = () => {
       if (Date.now() - lastActive < limit) return
-      toast.info(`You were signed out after ${minutes} minutes of inactivity.`)
+      const duration = minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`
+      toast.info(`You were signed out after ${duration} of inactivity.`)
       signOut()
     }
 

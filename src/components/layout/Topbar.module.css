@@ -170,7 +170,8 @@
 
 @media (max-width: 900px) {
   .topbar {
-    padding: 0 var(--space-4);
+    gap: var(--space-2);
+    padding: 0 14px;
   }
 
   .desktopOnly {
@@ -183,5 +184,19 @@
 
   .hideSmall {
     display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    height: 56px;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+
+  .iconButton {
+    padding: 7px;
   }
 }
