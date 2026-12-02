@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Eye, EyeOff } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { InputHTMLAttributes, Ref } from 'react'
+import type { ChangeEventHandler, InputHTMLAttributes, Ref } from 'react'
 import styles from './Field.module.css'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -24,6 +24,7 @@ export function Input({
   className,
   required,
   type,
+  onChange,
   ref,
   ...rest
 }: InputProps) {
@@ -33,6 +34,19 @@ export function Input({
   const inputId = id ?? generatedId
   const errorId = `${inputId}-error`
   const hintId = `${inputId}-hint`
+  const handleChange: ChangeEventHandler<HTMLInputElement> = (event) => {
+    if (type === 'email') {
+      const input = event.currentTarget
+      const start = input.selectionStart
+      const end = input.selectionEnd
+      const normalized = input.value.toLowerCase()
+      if (normalized !== input.value) {
+        input.value = normalized
+        if (start !== null && end !== null) input.setSelectionRange(start, end)
+      }
+    }
+    onChange?.(event)
+  }
 
   return (
     <div className={clsx(styles.field, className)}>
@@ -48,6 +62,10 @@ export function Input({
           aria-required={required || undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           {...rest}
+          onChange={handleChange}
+          autoCapitalize={type === 'email' ? 'none' : undefined}
+          autoCorrect={type === 'email' ? 'off' : undefined}
+          spellCheck={type === 'email' ? false : undefined}
           type={isPassword && visible ? 'text' : type}
         />
         {isPassword && (
