@@ -27,9 +27,9 @@ export const useProviders = (serviceId: number) => {
   )
 }
 
-export const useSettings = (enabled = true) => {
+export const useSettings = () => {
   const tenant = useTenant()
-  return useApiQuery(['catalog', tenant, 'settings'], api.catalog.settings, { enabled })
+  return useApiQuery(['catalog', tenant, 'settings'], api.catalog.settings)
 }
 
 export const usePlans = (kind?: string) => {

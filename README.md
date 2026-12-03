@@ -1,8 +1,7 @@
 # Sahjog UI
 
 Web console for **Sahjog ("Har Kaam Ka Saathi")**, the local-services marketplace: one site for the
-Admin and platform-owner workspaces by default, with optional customer, vendor and technician web
-access per client, on the Sahjog API
+customer, vendor, technician, admin and platform-owner workspaces, on the Sahjog API
 (`../SahjogApi`).
 
 React 19 + TypeScript + Vite, laid out like the SalesTrack CRM UI (feature folders, a small design
@@ -29,20 +28,20 @@ after a pause can take a minute (the client waits up to 90 seconds).
 
 ## Who sees what
 
-| Role           | Web sign-in                                                                             | Workspace                                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Customer       | Off by default; platform owner can enable                                               | Browse services, cart, checkout (UPI, QR, card, net banking, wallet), bookings, addresses, wallet          |
-| Vendor         | Off by default; platform owner can enable                                               | Orders (accept, reject, assign), my services, my technicians, earnings and payouts, subscription           |
-| Technician     | Off by default; platform owner can enable                                               | Open jobs, my jobs (start, close with the customer's OTP), earnings, subscription                          |
-| Admin          | Always available; choose Business admin on the shared sign-in screen                    | Dashboard and reports, vendors and technicians, catalogue, app texts and slots, fees, payments and refunds |
-| Platform owner | Always available; choose Platform owner on the shared sign-in screen (no business code) | Clients: create, switch on or off, manage per-client features and control Admin menus/actions              |
+| Role           | Signs in with                       | Workspace                                                                                                  |
+| -------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Customer       | mobile + OTP, or email + password   | Browse services, cart, checkout (UPI, QR, card, net banking, wallet), bookings, addresses, wallet          |
+| Vendor         | mobile + password (or register)     | Orders (accept, reject, assign), my services, my technicians, earnings and payouts, subscription           |
+| Technician     | mobile + OTP (or register)          | Open jobs, my jobs (start, close with the customer's OTP), earnings, subscription                          |
+| Admin          | email + password                    | Dashboard and reports, vendors and technicians, catalogue, app texts and slots, fees, payments and refunds |
+| Platform owner | email + password (no business code) | Clients: create, switch on or off, manage per-client features and control Admin menus/actions              |
 
 Demo accounts of the seeded database (the sign-in page pre-fills them in development): customer
 `9876543210` (OTP `123456`), vendor `9876543210` (any password), technician `9876500011` (OTP `123456`),
 admin `admin@sahjog.in` / `Admin@123`. The platform owner signs in with the account configured on the API;
 its `SuperAdmin` user and password hash are stored in the database. The web form does not prefill owner
 credentials.
-Admin and platform-owner sign-in use one screen and the same credential fields; choose the appropriate workspace before signing in. The authenticated role opens its matching workspace. Under each client's **Features** panel, the platform owner can enable Customer web login, Vendor web login or Technician web login; mobile sign-in for those roles is unchanged. The same panel controls product features such as Wallet, Refer & earn and Google login, which are off by default. Under **Admin permissions**, the platform owner controls platform access and the menus/actions available to client Admins, with an option to grant every active business permission at once. Platform-only permissions remain exclusive to the platform owner. An optional product feature must be enabled and the Admin must hold the relevant permission before it is available.
+Under **Admin permissions**, the platform owner controls platform access and the menus/actions available to client Admins. Feature switches are managed separately per client: an optional feature must be enabled and the Admin must hold the relevant permission before it is available.
 
 The platform owner exists **only here**: the MAUI app no longer has those screens.
 
