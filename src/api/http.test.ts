@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ApiError } from '@/lib/api-error'
-import { keepSessionAlive, request } from './http'
+import { keepSessionAlive, request, restoreWebSession } from './http'
 
 const ok = (data: unknown) =>
   new Response(JSON.stringify({ success: true, message: null, data }), { status: 200 })
@@ -46,7 +46,9 @@ describe('request', () => {
     expect(data).toEqual({ hello: 'world' })
     const headers = fetchMock.mock.calls[0]![1]!.headers as Record<string, string>
     expect(headers['X-Tenant-Id']).toBe('1')
+    expect(headers['X-Client-Type']).toBe('web')
     expect(headers.Authorization).toBe('Bearer old-access')
+    expect(fetchMock.mock.calls[0]![1]!.credentials).toBe('include')
   })
 
   it('throws the server message as an ApiError', async () => {
@@ -77,7 +79,40 @@ describe('request', () => {
     expect(JSON.parse(fetchMock.mock.calls[1]![1]!.body as string)).toEqual({})
     const retryHeaders = fetchMock.mock.calls[2]![1]!.headers as Record<string, string>
     expect(retryHeaders.Authorization).toBe('Bearer new-access')
-    expect(useAuthStore.getState().refreshToken).toBe('new-refresh')
+    expect(useAuthStore.getState().refreshToken).toBe('')
+  })
+
+  it('renews from the HttpOnly cookie without a refresh token in app state', async () => {
+    signIn('old-access', '')
+    fetchMock
+      .mockResolvedValueOnce(fail(401, 'Please sign in again.'))
+      .mockResolvedValueOnce(ok({ token: 'new-access', refreshToken: '' }))
+      .mockResolvedValueOnce(ok([1, 2, 3]))
+
+    await expect(request<number[]>('/api/bookings')).resolves.toEqual([1, 2, 3])
+    expect(JSON.parse(fetchMock.mock.calls[1]![1]!.body as string)).toEqual({})
+    expect(useAuthStore.getState().token).toBe('new-access')
+    expect(useAuthStore.getState().refreshToken).toBe('')
+  })
+
+  it('restores CSRF state from the API before renewing a reloaded session', async () => {
+    signIn()
+    useAuthStore.setState({ token: null })
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, message: null, data: { token: 'csrf' } }), {
+          status: 200,
+          headers: { 'X-CSRF-Token': 'csrf' },
+        }),
+      )
+      .mockResolvedValueOnce(ok({ token: 'new-access', refreshToken: '' }))
+
+    await restoreWebSession()
+
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/api/auth/csrf')
+    const refreshHeaders = fetchMock.mock.calls[1]![1]!.headers as Record<string, string>
+    expect(refreshHeaders['X-CSRF-Token']).toBe('csrf')
+    expect(useAuthStore.getState().token).toBe('new-access')
   })
 
   it('rotates refresh tokens during long active sessions', async () => {
@@ -92,7 +127,7 @@ describe('request', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(24)
     expect(String(fetchMock.mock.calls[0]![0])).toContain('/api/auth/refresh')
-    expect(useAuthStore.getState().refreshToken).toBe('refresh-23')
+    expect(useAuthStore.getState().refreshToken).toBe('')
     expect(useAuthStore.getState().lastRefreshAt).toBeGreaterThan(Date.now() - 1_000)
   })
 

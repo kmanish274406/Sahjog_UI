@@ -36,8 +36,8 @@ export function sessionFromPlatform(result: PlatformAuthResult): AuthSession {
 
 /** Ends the session on the server (without waiting for it) and forgets everything held for this person. */
 export function signOut(): void {
-  const { refreshToken, clearSession } = useAuthStore.getState()
-  if (refreshToken) void api.auth.logout(refreshToken).catch(() => undefined)
+  const { user, refreshToken, clearSession } = useAuthStore.getState()
+  if (user) void api.auth.logout(refreshToken ?? '').catch(() => undefined)
   useCartStore.getState().clear()
   clearSession()
 }

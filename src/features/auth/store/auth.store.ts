@@ -19,6 +19,7 @@ interface AuthState {
   updateUser: (user: Partial<AuthUser>) => void
   setTenant: (tenant: string) => void
   clearSession: () => void
+  clearPersistedTokens: () => void
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -42,6 +43,7 @@ export const useAuthStore = create<AuthState>()(
         queryClient.clear()
         set({ user: null, token: null, refreshToken: null, lastRefreshAt: 0 })
       },
+      clearPersistedTokens: () => set({ token: null, refreshToken: null, lastRefreshAt: 0 }),
     }),
     {
       name: 'sahjog-auth',
@@ -52,6 +54,7 @@ export const useAuthStore = create<AuthState>()(
         refreshToken: null,
         lastRefreshAt: 0,
       }),
+      onRehydrateStorage: () => (state) => state?.clearPersistedTokens(),
     },
   ),
 )

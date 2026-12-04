@@ -4,6 +4,8 @@ import { ApiError } from '@/lib/api-error'
 import type { ApiEnvelope, RefreshResult } from './types'
 
 type QueryValue = string | number | boolean | undefined | null
+let lastUserActivityAt = 0
+let csrfValue = ''
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -35,11 +37,8 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return url.toString()
 }
 
-function csrfToken(): string {
-  return document.cookie
-    .split('; ')
-    .find((part) => part.startsWith('sahjog_csrf='))
-    ?.split('=')[1] ?? ''
+export function recordUserActivity(): void {
+  lastUserActivityAt = Date.now()
 }
 
 /** One call, no renewal. Returns the unwrapped data. */
@@ -48,9 +47,10 @@ async function send<T>(
   options: RequestOptions,
 ): Promise<{ data: T; message: string | null }> {
   const { token, tenant } = useAuthStore.getState()
-  const headers: Record<string, string> = { 'X-Tenant-Id': tenant }
+  const headers: Record<string, string> = { 'X-Tenant-Id': tenant, 'X-Client-Type': 'web' }
   if (options.auth !== false && token) headers.Authorization = `Bearer ${token}`
-  if (csrfToken()) headers['X-CSRF-Token'] = csrfToken()
+  if (csrfValue) headers['X-CSRF-Token'] = csrfValue
+  if (Date.now() - lastUserActivityAt < 5 * 60_000) headers['X-User-Activity'] = 'true'
   let body: BodyInit | undefined
   if (options.form) body = options.form
   else if (options.body !== undefined) {
@@ -81,6 +81,7 @@ async function send<T>(
   } finally {
     window.clearTimeout(timer)
   }
+  csrfValue = res.headers.get('X-CSRF-Token') ?? csrfValue
 
   if (options.blob && res.ok) return { data: (await res.blob()) as T, message: null }
 
@@ -108,16 +109,16 @@ let retrySessionRefreshAfter = 0
  */
 function renewSession(): Promise<boolean> {
   renewing ??= (async () => {
-    const { refreshToken, setTokens } = useAuthStore.getState()
-    if (!refreshToken) return false
+    const { user, refreshToken, setTokens } = useAuthStore.getState()
+    if (!user) return false
     try {
       const { data } = await send<RefreshResult>('/api/auth/refresh', {
         method: 'POST',
         body: {},
         auth: false,
       })
-      if (useAuthStore.getState().refreshToken !== refreshToken) return true
-      setTokens(data.token, data.refreshToken)
+      if (refreshToken && useAuthStore.getState().refreshToken !== refreshToken) return true
+      setTokens(data.token, '')
       return true
     } catch (error) {
       // A network blip must not sign the person out; only an answer from the server means the session is over.
@@ -158,9 +159,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
 /** Rotates the refresh token during an active session even when the user is filling a form without API calls. */
 export async function keepSessionAlive(): Promise<boolean> {
-  const { user, refreshToken, lastRefreshAt } = useAuthStore.getState()
+  const { user, lastRefreshAt } = useAuthStore.getState()
   const now = Date.now()
-  if (!user || !refreshToken || now - lastRefreshAt < SESSION_REFRESH_INTERVAL_MS) return false
+  if (!user || now - lastRefreshAt < SESSION_REFRESH_INTERVAL_MS) return false
   if (now < retrySessionRefreshAfter) return false
   try {
     if (!(await renewSession()))
@@ -171,6 +172,17 @@ export async function keepSessionAlive(): Promise<boolean> {
     if (!(error instanceof ApiError && error.status === 401))
       retrySessionRefreshAfter = Date.now() + SESSION_REFRESH_RETRY_MS
     throw error
+  }
+}
+
+/** Restores the in-memory access token from the HttpOnly cookie after a page reload. */
+export async function restoreWebSession(): Promise<void> {
+  const { user, token, clearSession } = useAuthStore.getState()
+  if (!user || token) return
+  await send<{ token: string }>('/api/auth/csrf', { auth: false })
+  if (!(await renewSession())) {
+    clearSession()
+    throw new ApiError('Your session has ended. Please sign in again.', 401)
   }
 }
 

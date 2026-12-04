@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { keepSessionAlive } from '@/api/http'
+import { keepSessionAlive, recordUserActivity } from '@/api/http'
 import { ApiError } from '@/lib/api-error'
 import { env } from '@/config/env'
 import { toast } from '@/store/toast.store'
@@ -18,7 +18,9 @@ export function useIdleLogout(minutes: number = env.idleLogoutMinutes) {
     let keepAliveWarningShown = false
     const touch = () => {
       lastActive = Date.now()
+      recordUserActivity()
     }
+    touch()
     const check = () => {
       if (Date.now() - lastActive >= limit) {
         toast.info(`You were signed out after ${minutes} minutes of inactivity.`)
