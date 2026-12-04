@@ -340,6 +340,11 @@ export interface CreatedTenantAdminDto {
   name: string
   email: string
   createdAt: string
+  isActive: boolean
+}
+
+export interface ResetTenantAdminPasswordRequest {
+  password: string
 }
 
 // ---------------------------------------------------------------- catalogue
