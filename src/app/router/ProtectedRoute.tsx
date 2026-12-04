@@ -1,10 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
-import { Spinner } from '@/components/ui/Spinner'
 import type { PermissionRule } from '@/config/permissions'
 import { ROUTES } from '@/config/routes'
-import { isWebRoleLoginEnabled } from '@/domain/features'
-import { useSettings } from '@/features/catalog/hooks/useCatalog'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Role } from '@/features/auth/types/auth.types'
 import { usePermission } from '@/hooks/usePermission'
@@ -17,29 +14,18 @@ export interface ProtectedRouteProps {
 }
 
 /**
- * Route guard: needs a session, an enabled web role, and (optionally) one of the allowed roles.
- * API role and permission checks remain authoritative for business operations.
+ * Route guard: needs a session, and (optionally) one of the roles. The role check runs on the route,
+ * so typing a URL by hand gets a person nowhere they do not belong. This is a courtesy for the
+ * screen: the API enforces the real rules on every call.
  */
 export function ProtectedRoute({ allowedRoles, permission }: ProtectedRouteProps) {
   const user = useAuthStore((state) => state.user)
   const token = useAuthStore((state) => state.token)
   const location = useLocation()
   const can = usePermission()
-  const needsWebRoleSetting = user !== null && user.role !== 'admin' && user.role !== 'super_admin'
-  const settings = useSettings(needsWebRoleSetting)
 
   if (!user || !token) {
     return <Navigate to={ROUTES.login} replace state={{ from: location }} />
-  }
-
-  if (needsWebRoleSetting && (settings.isLoading || settings.isFetching)) {
-    return <Spinner label="Checking web access" />
-  }
-  if (
-    needsWebRoleSetting &&
-    (settings.isError || !isWebRoleLoginEnabled(user.role, settings.data?.features))
-  ) {
-    return <Navigate to={ROUTES.login} replace />
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

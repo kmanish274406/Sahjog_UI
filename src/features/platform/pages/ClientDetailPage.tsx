@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '@/api'
-import type { CategoryDto, Features, SaveServiceRequest } from '@/api/types'
+import type { CategoryDto, CreatedTenantAdminDto, Features, SaveServiceRequest } from '@/api/types'
 import { QueryState } from '@/components/feedback/QueryState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import {
@@ -37,6 +37,7 @@ export default function ClientDetailPage() {
   const { tenantId } = useParams()
   const id = Number(tenantId)
   const [addingAdmin, setAddingAdmin] = useState(false)
+  const [recoveringAdmin, setRecoveringAdmin] = useState<CreatedTenantAdminDto | null>(null)
   const [addingService, setAddingService] = useState(false)
   const tenants = useApiQuery(['platform', 'tenants'], api.platform.tenants)
   const tenant = tenants.data?.find((t) => t.id === id)
@@ -104,6 +105,14 @@ export default function ClientDetailPage() {
                     <div className={shared.row} key={admin.id}>
                       <strong>{admin.name}</strong>
                       <span className={shared.mono}>{admin.email}</span>
+                      {!admin.isActive && (
+                        <>
+                          <Badge tone="danger">Disabled</Badge>
+                          <Button size="sm" onClick={() => setRecoveringAdmin(admin)}>
+                            Reset password &amp; enable
+                          </Button>
+                        </>
+                      )}
                       <span className={shared.muted}>Created {formatDate(admin.createdAt)}</span>
                     </div>
                   ))}
@@ -117,7 +126,7 @@ export default function ClientDetailPage() {
             <Can permission={PERMISSIONS.clientFeatures}>
               <Panel
                 title="Features"
-                subtitle="Choose optional features and web-console roles for this client. Disabled product features are refused by the API; disabled non-admin web logins are hidden and blocked in the console. Mobile sign-in is unchanged."
+                subtitle="Choose what this business's admin can see and use. A switched-off feature is hidden and refused by the server."
               >
                 <div className={shared.stackTight}>
                   {featureDefs.map((f) => (
@@ -182,6 +191,19 @@ export default function ClientDetailPage() {
         {addingAdmin && <AdminAccountForm tenantId={id} onDone={() => setAddingAdmin(false)} />}
       </Modal>
       <Modal
+        open={recoveringAdmin !== null}
+        title="Reset admin password"
+        onClose={() => setRecoveringAdmin(null)}
+      >
+        {recoveringAdmin && (
+          <AdminRecoveryForm
+            tenantId={id}
+            admin={recoveringAdmin}
+            onDone={() => setRecoveringAdmin(null)}
+          />
+        )}
+      </Modal>
+      <Modal
         open={addingService}
         title="Add a client service"
         onClose={() => setAddingService(false)}
@@ -195,6 +217,65 @@ export default function ClientDetailPage() {
         )}
       </Modal>
     </div>
+  )
+}
+
+function AdminRecoveryForm({
+  tenantId,
+  admin,
+  onDone,
+}: {
+  tenantId: number
+  admin: CreatedTenantAdminDto
+  onDone: () => void
+}) {
+  const [password, setPassword] = useState('')
+  const [showErrors, setShowErrors] = useState(false)
+  const passwordError =
+    passwordProblem(password, true) ??
+    (password.length > 0 && password.length < 6
+      ? 'The password must be at least 6 characters.'
+      : undefined)
+  const reset = useApiMutation(
+    () => api.platform.resetTenantAdminCredentials(tenantId, admin.id, { password }),
+    {
+      meta: { inline: true, success: 'Admin password reset and account enabled.' },
+      onSuccess: onDone,
+    },
+  )
+
+  return (
+    <form
+      className={shared.stackTight}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (passwordError) return setShowErrors(true)
+        reset.mutate(undefined)
+      }}
+    >
+      <p className={shared.muted}>
+        Set a new password for {admin.email}. This enables the account and ends its existing
+        sessions.
+      </p>
+      <Input
+        label="New password"
+        required
+        type="password"
+        autoComplete="new-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        error={showErrors ? passwordError : undefined}
+      />
+      {reset.isError && <Alert tone="danger">{reset.error.message}</Alert>}
+      <div className={shared.formActions}>
+        <Button variant="secondary" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={reset.isPending}>
+          Reset password &amp; enable
+        </Button>
+      </div>
+    </form>
   )
 }
 

@@ -23,6 +23,7 @@ import type {
   NoticeListDto,
   PaymentMethodDefDto,
   PlanTemplateDto,
+  ResetTenantAdminPasswordRequest,
   SaveFeatureDefRequest,
   SavePaymentMethodDefRequest,
   SavePlanTemplateRequest,
@@ -356,6 +357,11 @@ export const api = {
     createTenant: (r: CreateTenantRequest) => post<TenantCreatedDto>('/api/platform/tenants', r),
     createTenantAdmin: (id: number, r: CreateTenantAdminRequest) =>
       post<CreatedTenantAdminDto>(`/api/platform/tenants/${id}/admins`, r),
+    resetTenantAdminCredentials: (
+      id: number,
+      adminId: number,
+      r: ResetTenantAdminPasswordRequest,
+    ) => put<CreatedTenantAdminDto>(`/api/platform/tenants/${id}/admins/${adminId}/credentials`, r),
     setTenantActive: (id: number, active: boolean) =>
       put<TenantInfoDto>(`/api/platform/tenants/${id}/active`, { active }),
     setFeatures: (id: number, features: Partial<Features>) =>
