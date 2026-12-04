@@ -1,0 +1,1 @@
+import{J as e}from"./useApi-C7UmVVML.js";import{t}from"./index-DC2YDLXV.js";var n=e();function r({permission:e,children:r}){return t()(e)?(0,n.jsx)(n.Fragment,{children:r}):null}export{r as t};
