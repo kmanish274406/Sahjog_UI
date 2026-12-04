@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ApiError } from '@/lib/api-error'
-import { request } from './http'
+import { keepSessionAlive, request } from './http'
 
 const ok = (data: unknown) =>
   new Response(JSON.stringify({ success: true, message: null, data }), { status: 200 })
@@ -13,6 +13,7 @@ function signIn(token = 'old-access', refreshToken = 'old-refresh') {
     user: { id: 1, name: 'Amit', role: 'customer' },
     token,
     refreshToken,
+    lastRefreshAt: Date.now(),
     tenant: '1',
   })
 }
@@ -23,7 +24,13 @@ describe('request', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
-    useAuthStore.setState({ user: null, token: null, refreshToken: null, tenant: '1' })
+    useAuthStore.setState({
+      user: null,
+      token: null,
+      refreshToken: null,
+      lastRefreshAt: 0,
+      tenant: '1',
+    })
   })
 
   afterEach(() => {
@@ -67,12 +74,38 @@ describe('request', () => {
     expect(data).toEqual([1, 2, 3])
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(String(fetchMock.mock.calls[1]![0])).toContain('/api/auth/refresh')
-    expect(JSON.parse(fetchMock.mock.calls[1]![1]!.body as string)).toEqual({
-      refreshToken: 'old-refresh',
-    })
+    expect(JSON.parse(fetchMock.mock.calls[1]![1]!.body as string)).toEqual({})
     const retryHeaders = fetchMock.mock.calls[2]![1]!.headers as Record<string, string>
     expect(retryHeaders.Authorization).toBe('Bearer new-access')
     expect(useAuthStore.getState().refreshToken).toBe('new-refresh')
+  })
+
+  it('rotates refresh tokens during long active sessions', async () => {
+    signIn()
+    for (let renewal = 0; renewal < 24; renewal++) {
+      useAuthStore.setState({ lastRefreshAt: Date.now() - 6 * 60_000 })
+      fetchMock.mockResolvedValueOnce(
+        ok({ token: `access-${renewal}`, refreshToken: `refresh-${renewal}` }),
+      )
+      expect(await keepSessionAlive()).toBe(true)
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(24)
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/api/auth/refresh')
+    expect(useAuthStore.getState().refreshToken).toBe('refresh-23')
+    expect(useAuthStore.getState().lastRefreshAt).toBeGreaterThan(Date.now() - 1_000)
+  })
+
+  it('backs off after a failed proactive refresh without signing out', async () => {
+    signIn()
+    useAuthStore.setState({ lastRefreshAt: Date.now() - 6 * 60_000 })
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await expect(keepSessionAlive()).rejects.toThrow('Cannot reach Sahjog')
+    await expect(keepSessionAlive()).resolves.toBe(false)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(useAuthStore.getState().user).not.toBeNull()
   })
 
   it('shares one renewal between calls that expire together', async () => {

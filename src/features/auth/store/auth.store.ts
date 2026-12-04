@@ -10,6 +10,8 @@ interface AuthState {
   token: string | null
   /** Renews the access token; valid while the person keeps coming back (see env.idleLogoutMinutes). */
   refreshToken: string | null
+  /** Last successful refresh-token rotation, used to renew during long active sessions. */
+  lastRefreshAt: number
   /** The business (client) the person signs in to: sent with every call as X-Tenant-Id. */
   tenant: string
   setSession: (session: AuthSession) => void
@@ -25,22 +27,32 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       refreshToken: null,
+      lastRefreshAt: 0,
       tenant: env.defaultTenant,
       setSession: ({ user, token, refreshToken }) => {
         // Never let a previous user's cached data show up for the next one.
         queryClient.clear()
-        set({ user, token, refreshToken })
+        set({ user, token, refreshToken, lastRefreshAt: Date.now() })
       },
-      setTokens: (token, refreshToken) => set({ token, refreshToken }),
+      setTokens: (token, refreshToken) => set({ token, refreshToken, lastRefreshAt: Date.now() }),
       updateUser: (user) =>
         set((state) => ({ user: state.user ? { ...state.user, ...user } : null })),
       setTenant: (tenant) => set({ tenant: tenant.trim() || env.defaultTenant }),
       clearSession: () => {
         queryClient.clear()
-        set({ user: null, token: null, refreshToken: null })
+        set({ user: null, token: null, refreshToken: null, lastRefreshAt: 0 })
       },
     }),
-    { name: 'sahjog-auth' },
+    {
+      name: 'sahjog-auth',
+      partialize: (state) => ({
+        user: state.user,
+        tenant: state.tenant,
+        token: null,
+        refreshToken: null,
+        lastRefreshAt: 0,
+      }),
+    },
   ),
 )
 

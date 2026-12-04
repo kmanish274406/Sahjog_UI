@@ -35,6 +35,13 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return url.toString()
 }
 
+function csrfToken(): string {
+  return document.cookie
+    .split('; ')
+    .find((part) => part.startsWith('sahjog_csrf='))
+    ?.split('=')[1] ?? ''
+}
+
 /** One call, no renewal. Returns the unwrapped data. */
 async function send<T>(
   path: string,
@@ -43,6 +50,7 @@ async function send<T>(
   const { token, tenant } = useAuthStore.getState()
   const headers: Record<string, string> = { 'X-Tenant-Id': tenant }
   if (options.auth !== false && token) headers.Authorization = `Bearer ${token}`
+  if (csrfToken()) headers['X-CSRF-Token'] = csrfToken()
   let body: BodyInit | undefined
   if (options.form) body = options.form
   else if (options.body !== undefined) {
@@ -58,6 +66,7 @@ async function send<T>(
       method: options.method ?? (body ? 'POST' : 'GET'),
       headers,
       body,
+      credentials: 'include',
       signal: controller.signal,
     })
   } catch (error) {
@@ -89,6 +98,9 @@ async function send<T>(
 }
 
 let renewing: Promise<boolean> | null = null
+const SESSION_REFRESH_INTERVAL_MS = 5 * 60_000
+const SESSION_REFRESH_RETRY_MS = 60_000
+let retrySessionRefreshAfter = 0
 
 /**
  * Swaps the refresh token for a new access token. Calls made together share one renewal: a refresh
@@ -101,9 +113,10 @@ function renewSession(): Promise<boolean> {
     try {
       const { data } = await send<RefreshResult>('/api/auth/refresh', {
         method: 'POST',
-        body: { refreshToken },
+        body: {},
         auth: false,
       })
+      if (useAuthStore.getState().refreshToken !== refreshToken) return true
       setTokens(data.token, data.refreshToken)
       return true
     } catch (error) {
@@ -140,6 +153,24 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       throw new ApiError('Your session has ended. Please sign in again.', 401)
     }
     return (await send<T>(path, options)).data
+  }
+}
+
+/** Rotates the refresh token during an active session even when the user is filling a form without API calls. */
+export async function keepSessionAlive(): Promise<boolean> {
+  const { user, refreshToken, lastRefreshAt } = useAuthStore.getState()
+  const now = Date.now()
+  if (!user || !refreshToken || now - lastRefreshAt < SESSION_REFRESH_INTERVAL_MS) return false
+  if (now < retrySessionRefreshAfter) return false
+  try {
+    if (!(await renewSession()))
+      throw new ApiError('Your session has ended. Please sign in again.', 401)
+    retrySessionRefreshAfter = 0
+    return true
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401))
+      retrySessionRefreshAfter = Date.now() + SESSION_REFRESH_RETRY_MS
+    throw error
   }
 }
 

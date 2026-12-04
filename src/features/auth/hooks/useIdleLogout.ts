@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { keepSessionAlive } from '@/api/http'
+import { ApiError } from '@/lib/api-error'
 import { env } from '@/config/env'
 import { toast } from '@/store/toast.store'
 import { signOut } from '../utils/session'
@@ -13,13 +15,30 @@ export function useIdleLogout(minutes: number = env.idleLogoutMinutes) {
   useEffect(() => {
     const limit = minutes * 60_000
     let lastActive = Date.now()
+    let keepAliveWarningShown = false
     const touch = () => {
       lastActive = Date.now()
     }
     const check = () => {
-      if (Date.now() - lastActive < limit) return
-      toast.info(`You were signed out after ${minutes} minutes of inactivity.`)
-      signOut()
+      if (Date.now() - lastActive >= limit) {
+        toast.info(`You were signed out after ${minutes} minutes of inactivity.`)
+        signOut()
+        return
+      }
+
+      void keepSessionAlive()
+        .then((renewed) => {
+          if (renewed) keepAliveWarningShown = false
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ApiError && error.status === 401) {
+            toast.info('Your session has ended. Please sign in again.')
+            signOut()
+          } else if (!keepAliveWarningShown) {
+            keepAliveWarningShown = true
+            toast.error('Unable to renew your session. Check your connection and try again.')
+          }
+        })
     }
 
     for (const name of EVENTS) window.addEventListener(name, touch, { passive: true })

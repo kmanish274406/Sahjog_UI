@@ -21,7 +21,7 @@ Run `typecheck`, `lint`, `test` and `format:check` before calling a change done.
 
 - **The API's JSON is camelCase and wrapped** in `{ success, message, data }`. `api/http.ts` unwraps it and throws `ApiError` with the server's `message`; never call `fetch` from a screen. A new endpoint is a line in `api/index.ts` and, if it has a new shape, a type in `api/types.ts` (mirror `SahjogApi.Application/DTOs/Dtos.cs`).
 - **Dates.** A booking's day is a calendar date at midnight with no zone: show it with `formatDate` (reads it through UTC). Moments (created, notified) are UTC without a `Z`: `formatDateTime` / `formatRelativeTime` add it. Send a day as `toIsoDay(date)`.
-- **Token renewal is single-flight on purpose.** A refresh token works once; a second renewal with it ends the whole session. Do not add another place that calls `/api/auth/refresh`.
+- **Token renewal is single-flight on purpose.** A refresh token works once; a second renewal with it ends the whole session. The idle hook rotates it through the same `http.ts` helper every five active minutes; do not call `/api/auth/refresh` anywhere else.
 - **Mutations:** use `useApiMutation`. `meta: { success: '…' }` shows a toast; `meta: { inline: true }` means the form shows the error itself (otherwise a toast does). Any successful mutation refreshes every query, so do not hand-invalidate.
 - **Query keys for public catalogue data include the business** (`useCatalog.ts`), because the same site can be pointed at another business on the sign-in page.
 - **Texts, slots and payment labels come from the content table**, not from the screens (`useContent`).
