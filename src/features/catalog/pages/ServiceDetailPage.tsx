@@ -1,16 +1,17 @@
 import { ArrowLeft, Check, Clock, ShieldCheck, Star, UserCheck } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import type { ProviderDto, ServiceDto } from '@/api/types'
+import type { ProviderDto, ServiceDto, SettingsDto } from '@/api/types'
 import { QueryState } from '@/components/feedback/QueryState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge, Button, DataTable, Panel } from '@/components/ui'
 import type { Column } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
+import { calculateBookingPrice } from '@/domain/booking-pricing'
 import { useCartStore } from '@/features/cart/store/cart.store'
 import { toast } from '@/store/toast.store'
 import shared from '@/styles/shared.module.css'
 import { formatCurrency } from '@/utils/format'
-import { useContent, useProviders, useServices } from '../hooks/useCatalog'
+import { useContent, useProviders, useServices, useSettings } from '../hooks/useCatalog'
 
 const FEATURE_ICONS = [Clock, UserCheck, ShieldCheck]
 
@@ -22,6 +23,7 @@ export default function ServiceDetailPage() {
   const content = useContent()
 
   const services = useServices()
+  const settings = useSettings()
   const providers = useProviders(id)
   const service = services.data?.find((s) => s.id === id)
 
@@ -73,7 +75,13 @@ export default function ServiceDetailPage() {
       key: 'price',
       header: 'Price',
       align: 'right',
-      render: (p) => <strong>{formatCurrency(p?.price ?? service?.basePrice ?? 0)}</strong>,
+      render: (p) => (
+        <ProviderPrice
+          serviceAmount={p?.price ?? service?.basePrice ?? 0}
+          hasProvider={Boolean(p?.vendorServiceId)}
+          settings={settings.data}
+        />
+      ),
     },
     {
       key: 'actions',
@@ -99,7 +107,10 @@ export default function ServiceDetailPage() {
       <Link to={ROUTES.services} className={shared.link}>
         <ArrowLeft size={14} aria-hidden="true" /> All services
       </Link>
-      <QueryState isLoading={services.isLoading} error={services.error}>
+      <QueryState
+        isLoading={services.isLoading || settings.isLoading}
+        error={services.error ?? settings.error}
+      >
         {service ? (
           <>
             <ServiceHeader service={service} />
@@ -152,6 +163,45 @@ export default function ServiceDetailPage() {
           <Panel>That service is not available right now.</Panel>
         )}
       </QueryState>
+    </div>
+  )
+}
+
+function ProviderPrice({
+  serviceAmount,
+  hasProvider,
+  settings,
+}: {
+  serviceAmount: number
+  hasProvider: boolean
+  settings?: SettingsDto
+}) {
+  if (!settings) return <strong>{formatCurrency(serviceAmount)}</strong>
+  const price = calculateBookingPrice(serviceAmount, hasProvider, settings)
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '3px 12px' }}>
+      <span>Service fee</span>
+      <span>{formatCurrency(serviceAmount)}</span>
+      {price.visitFee > 0 && (
+        <>
+          <span>Technician visit fee</span>
+          <span>{formatCurrency(price.visitFee)}</span>
+        </>
+      )}
+      {price.platformFee > 0 && (
+        <>
+          <span>Platform fee</span>
+          <span>{formatCurrency(price.platformFee)}</span>
+        </>
+      )}
+      {settings.gstEnabled && (
+        <>
+          <span>GST ({settings.gstRate}%)</span>
+          <span>{formatCurrency(price.tax)}</span>
+        </>
+      )}
+      <strong>Total</strong>
+      <strong>{formatCurrency(price.total)}</strong>
     </div>
   )
 }

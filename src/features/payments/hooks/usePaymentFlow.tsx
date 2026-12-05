@@ -77,6 +77,53 @@ export function usePaymentFlow(): {
     >
       {pending && (
         <div style={{ display: 'grid', gap: 12 }}>
+          {pending.order.preTaxAmount > 0 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr auto',
+                gap: '6px 12px',
+                fontSize: 14,
+              }}
+            >
+              <span>Service fee</span>
+              <span>{formatCurrency(pending.order.serviceAmount)}</span>
+              {pending.order.technicianVisitFee > 0 && (
+                <>
+                  <span>Technician visit fee</span>
+                  <span>{formatCurrency(pending.order.technicianVisitFee)}</span>
+                </>
+              )}
+              {pending.order.platformFee > 0 && (
+                <>
+                  <span>Platform fee</span>
+                  <span>{formatCurrency(pending.order.platformFee)}</span>
+                </>
+              )}
+              {(pending.order.taxAmount > 0 || pending.order.taxRate > 0) && (
+                <>
+                  <span>GST ({pending.order.taxRate}%)</span>
+                  <span>{formatCurrency(pending.order.taxAmount)}</span>
+                </>
+              )}
+              {pending.order.discount > 0 && (
+                <>
+                  <span>Coupon discount</span>
+                  <span>− {formatCurrency(pending.order.discount)}</span>
+                </>
+              )}
+              {pending.order.cashAmount > 0 && (
+                <>
+                  <strong>Booking total</strong>
+                  <strong>{formatCurrency(pending.order.bookingTotal)}</strong>
+                  <span>Cash due at service</span>
+                  <span>{formatCurrency(pending.order.cashAmount)}</span>
+                </>
+              )}
+              <strong>Payable now</strong>
+              <strong>{formatCurrency(pending.order.amount)}</strong>
+            </div>
+          )}
           <p>
             Pay <strong>{formatCurrency(pending.order.amount)}</strong> by {pending.order.method}.
             This window closes by itself once the payment is received.

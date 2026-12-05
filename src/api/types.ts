@@ -406,7 +406,12 @@ export interface SaveServiceRequest {
 }
 
 export interface SettingsDto {
+  technicianVisitFee: number
+  technicianVisitFeeEnabled: boolean
   platformFee: number
+  platformFeeEnabled: boolean
+  gstRate: number
+  gstEnabled: boolean
   defaultCommission: number
   cancelPercents: number[]
   paymentMethods: Record<string, boolean>
@@ -422,7 +427,12 @@ export interface SettingsDto {
 }
 
 export interface UpdateSettingsRequest {
+  technicianVisitFee?: number
+  technicianVisitFeeEnabled?: boolean
   platformFee?: number
+  platformFeeEnabled?: boolean
+  gstRate?: number
+  gstEnabled?: boolean
   defaultCommission?: number
   cancelPercents?: number[]
   paymentMethods?: Record<string, boolean>
@@ -469,6 +479,9 @@ export interface PaymentOrderDto {
   id: string
   amount: number
   preTaxAmount: number
+  serviceAmount: number
+  technicianVisitFee: number
+  platformFee: number
   taxAmount: number
   taxRate: number
   discount: number
@@ -574,6 +587,7 @@ export interface BookingDto {
   date: string
   time: string
   amount: number
+  visitFee: number
   fee: number
   discount: number
   total: number

@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button, Panel } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
+import { calculateBookingPrice } from '@/domain/booking-pricing'
 import { useSettings } from '@/features/catalog/hooks/useCatalog'
 import shared from '@/styles/shared.module.css'
 import { formatCurrency } from '@/utils/format'
@@ -38,8 +39,17 @@ export default function CartPage() {
     )
   }
 
-  const fee = settings.data?.platformFee ?? 0
   const subtotal = cartSubtotal(items)
+  const pricing = settings.data
+  const bookingPrices = pricing
+    ? items.map((item) =>
+        calculateBookingPrice(item.price * item.qty, Boolean(item.vendorServiceId), pricing),
+      )
+    : []
+  const visitFee = bookingPrices.reduce((sum, item) => sum + item.visitFee, 0)
+  const platformFee = bookingPrices.reduce((sum, item) => sum + item.platformFee, 0)
+  const gst = bookingPrices.reduce((sum, item) => sum + item.tax, 0)
+  const total = bookingPrices.reduce((sum, item) => sum + item.total, 0)
 
   return (
     <div className={shared.stack}>
@@ -105,17 +115,32 @@ export default function CartPage() {
                 <td>Services</td>
                 <td>{formatCurrency(subtotal)}</td>
               </tr>
-              <tr>
-                <td>
-                  Platform fee <span className={shared.muted}>(per booking)</span>
-                </td>
-                <td>{formatCurrency(fee * items.length)}</td>
+              {visitFee > 0 && (
+                <tr>
+                  <td>Technician visit fee</td>
+                  <td>{formatCurrency(visitFee)}</td>
+                </tr>
+              )}
+              {platformFee > 0 && (
+                <tr>
+                  <td>Platform fee</td>
+                  <td>{formatCurrency(platformFee)}</td>
+                </tr>
+              )}
+              {pricing?.gstEnabled && (
+                <tr>
+                  <td>GST ({pricing.gstRate}%)</td>
+                  <td>{formatCurrency(gst)}</td>
+                </tr>
+              )}
+              <tr className={shared.total}>
+                <td>Total estimate</td>
+                <td>{settings.data ? formatCurrency(total) : '—'}</td>
               </tr>
             </tbody>
           </table>
           <p className={`${shared.muted} ${shared.small}`} style={{ marginTop: 8 }}>
-            GST and the final payable total are calculated by the server and shown in your booking
-            details.
+            Final charges are confirmed by the server at checkout. Any coupon is applied there.
           </p>
           <div className={shared.formActions}>
             <Link to={ROUTES.services}>

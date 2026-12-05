@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert, Button, Checkbox, Input, Panel, Select, Textarea } from '@/components/ui'
 import { ROUTES } from '@/config/routes'
 import { bookingPath } from '@/config/routes'
+import { calculateBookingPrice } from '@/domain/booking-pricing'
 import { cashAmountProblem } from '@/domain/form-rules'
 import { PlaceSearch } from '@/features/addresses/components/PlaceSearch'
 import { fill, useContent, useSettings } from '@/features/catalog/hooks/useCatalog'
@@ -51,15 +52,19 @@ export default function CheckoutPage() {
   }))
   const onlineMethod =
     Boolean(settings.data?.onlinePayments) && method !== 'Wallet' && method !== 'Cash'
-  const fee = settings.data?.platformFee ?? 0
-  const discount = coupon?.valid ? coupon.discount : 0
+  const pricing = settings.data
   const serviceSubtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0)
-  const feeTotal = items.reduce((sum, item) => sum + (item.vendorServiceId ? fee : 0), 0)
-  const taxTotal = items.reduce((sum, item) => {
-    const taxable = item.price * item.qty + (item.vendorServiceId ? fee : 0)
-    return sum + Math.round(taxable * 0.18 * 100) / 100
-  }, 0)
-  const total = serviceSubtotal + feeTotal + taxTotal - discount
+  const bookingPrices = pricing
+    ? items.map((item) =>
+        calculateBookingPrice(item.price * item.qty, Boolean(item.vendorServiceId), pricing),
+      )
+    : []
+  const visitFeeTotal = bookingPrices.reduce((sum, item) => sum + item.visitFee, 0)
+  const feeTotal = bookingPrices.reduce((sum, item) => sum + item.platformFee, 0)
+  const taxTotal = bookingPrices.reduce((sum, item) => sum + item.tax, 0)
+  const discount =
+    coupon?.valid && bookingPrices[0] ? Math.min(coupon.discount, bookingPrices[0].total) : 0
+  const total = serviceSubtotal + visitFeeTotal + feeTotal + taxTotal - discount
   const cashDueTotal =
     method === 'Cash'
       ? total
@@ -160,10 +165,7 @@ export default function CheckoutPage() {
         ? 'Choose how you want to pay.'
         : onlineMethod &&
             items.some((item, index) => {
-              const itemFee = item.vendorServiceId ? fee : 0
-              const itemTax = Math.round((item.price * item.qty + itemFee) * 0.18 * 100) / 100
-              const itemTotal =
-                item.price * item.qty + itemFee + itemTax - (index === 0 ? discount : 0)
+              const itemTotal = (bookingPrices[index]?.total ?? 0) - (index === 0 ? discount : 0)
               const value = cashAmounts[item.id] ?? ''
               return cashAmountProblem(value, itemTotal) !== undefined
             })
@@ -375,16 +377,24 @@ export default function CheckoutPage() {
                       <td>{formatCurrency(i.price * i.qty)}</td>
                     </tr>
                   ))}
+                  {visitFeeTotal > 0 && (
+                    <tr>
+                      <td>Technician visit fee</td>
+                      <td>{formatCurrency(visitFeeTotal)}</td>
+                    </tr>
+                  )}
                   {feeTotal > 0 && (
                     <tr>
                       <td>Platform fee</td>
                       <td>{formatCurrency(feeTotal)}</td>
                     </tr>
                   )}
-                  <tr>
-                    <td>GST (18%)</td>
-                    <td>{formatCurrency(taxTotal)}</td>
-                  </tr>
+                  {pricing?.gstEnabled && (
+                    <tr>
+                      <td>GST ({pricing.gstRate}%)</td>
+                      <td>{formatCurrency(taxTotal)}</td>
+                    </tr>
+                  )}
                   {discount > 0 && (
                     <tr>
                       <td>Coupon</td>

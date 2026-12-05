@@ -143,11 +143,20 @@ function SaveRow({
 }
 
 function FeesForm({ settings, canEdit }: { settings: SettingsDto; canEdit: boolean }) {
+  const [technicianVisitFee, setTechnicianVisitFee] = useState(String(settings.technicianVisitFee))
+  const [technicianVisitFeeEnabled, setTechnicianVisitFeeEnabled] = useState(
+    settings.technicianVisitFeeEnabled,
+  )
   const [fee, setFee] = useState(String(settings.platformFee))
+  const [platformFeeEnabled, setPlatformFeeEnabled] = useState(settings.platformFeeEnabled)
+  const [gstRate, setGstRate] = useState(String(settings.gstRate))
+  const [gstEnabled, setGstEnabled] = useState(settings.gstEnabled)
   const [commission, setCommission] = useState(String(settings.defaultCommission))
   const [showErrors, setShowErrors] = useState(false)
   const errors = collect({
-    fee: feeProblem(fee, 'platform fee', 10_000),
+    technicianVisitFee: feeProblem(technicianVisitFee, 'technician visit fee', 1_000),
+    fee: feeProblem(fee, 'platform fee', 1_000),
+    gstRate: gstRate.trim() === '' ? 'Enter a GST rate.' : optionalPercentProblem(gstRate),
     commission:
       commission.trim() === ''
         ? 'Enter the default commission.'
@@ -155,13 +164,21 @@ function FeesForm({ settings, canEdit }: { settings: SettingsDto; canEdit: boole
   })
   const save = useApiMutation(
     () =>
-      api.admin.updateSettings({ platformFee: Number(fee), defaultCommission: Number(commission) }),
+      api.admin.updateSettings({
+        technicianVisitFee: Number(technicianVisitFee),
+        technicianVisitFeeEnabled,
+        platformFee: Number(fee),
+        platformFeeEnabled,
+        gstRate: Number(gstRate),
+        gstEnabled,
+        defaultCommission: Number(commission),
+      }),
     {
       meta: { inline: true, success: 'Fees saved.' },
     },
   )
   return (
-    <Panel title="Platform fee & commission">
+    <Panel title="Customer charges & commission">
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -170,17 +187,70 @@ function FeesForm({ settings, canEdit }: { settings: SettingsDto; canEdit: boole
         }}
       >
         <div className={shared.formGrid}>
-          <Input
-            label="Platform fee per booking (₹)"
-            type="number"
-            min={0}
-            step="1"
-            value={fee}
-            onChange={(e) => setFee(e.target.value)}
-            disabled={!canEdit}
-            error={showErrors ? errors.fee : undefined}
-            hint="Added to every booking and paid by the customer."
-          />
+          <div className={shared.stackTight}>
+            {canEdit ? (
+              <Toggle
+                label="Technician visit fee"
+                checked={technicianVisitFeeEnabled}
+                onChange={setTechnicianVisitFeeEnabled}
+              />
+            ) : (
+              <span>Technician visit fee: {technicianVisitFeeEnabled ? 'On' : 'Off'}</span>
+            )}
+            <Input
+              label="Technician visit fee per booking (₹)"
+              type="number"
+              min={0}
+              max={1_000}
+              step="0.01"
+              value={technicianVisitFee}
+              onChange={(e) => setTechnicianVisitFee(e.target.value)}
+              disabled={!canEdit}
+              error={showErrors ? errors.technicianVisitFee : undefined}
+            />
+          </div>
+          <div className={shared.stackTight}>
+            {canEdit ? (
+              <Toggle
+                label="Platform fee"
+                checked={platformFeeEnabled}
+                onChange={setPlatformFeeEnabled}
+              />
+            ) : (
+              <span>Platform fee: {platformFeeEnabled ? 'On' : 'Off'}</span>
+            )}
+            <Input
+              label="Platform fee per booking (₹)"
+              type="number"
+              min={0}
+              max={1_000}
+              step="0.01"
+              value={fee}
+              onChange={(e) => setFee(e.target.value)}
+              disabled={!canEdit}
+              error={showErrors ? errors.fee : undefined}
+              hint="Applied to provider bookings and paid by the customer."
+            />
+          </div>
+          <div className={shared.stackTight}>
+            {canEdit ? (
+              <Toggle label="GST" checked={gstEnabled} onChange={setGstEnabled} />
+            ) : (
+              <span>GST: {gstEnabled ? 'On' : 'Off'}</span>
+            )}
+            <Input
+              label="GST rate (%)"
+              type="number"
+              min={0}
+              max={100}
+              step="0.01"
+              value={gstRate}
+              onChange={(e) => setGstRate(e.target.value)}
+              disabled={!canEdit}
+              error={showErrors ? errors.gstRate : undefined}
+              hint="Applied to service and enabled booking fees."
+            />
+          </div>
           <Input
             label="Default commission (%)"
             type="number"

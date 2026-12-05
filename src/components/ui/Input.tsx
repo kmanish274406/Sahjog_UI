@@ -48,6 +48,9 @@ export function Input({
           aria-required={required || undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           {...rest}
+          autoCapitalize={type === 'email' ? 'none' : rest.autoCapitalize}
+          autoCorrect={type === 'email' ? 'off' : rest.autoCorrect}
+          spellCheck={type === 'email' ? false : rest.spellCheck}
           type={isPassword && visible ? 'text' : type}
         />
         {isPassword && (

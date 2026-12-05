@@ -103,19 +103,27 @@ export default function BookingDetailPage() {
                 <table className={shared.ledger}>
                   <tbody>
                     <tr>
-                      <td>Service</td>
+                      <td>Service fee</td>
                       <td>{formatCurrency(b.amount)}</td>
                     </tr>
-                    <tr>
-                      <td>Platform fee</td>
-                      <td>{formatCurrency(b.fee)}</td>
-                    </tr>
-                    {b.taxAmount !== undefined && (
+                    {b.visitFee > 0 && (
                       <tr>
-                        <td>GST{b.taxRate !== undefined ? ` (${b.taxRate}%)` : ''}</td>
-                        <td>{formatCurrency(b.taxAmount)}</td>
+                        <td>Technician visit fee</td>
+                        <td>{formatCurrency(b.visitFee)}</td>
                       </tr>
                     )}
+                    {b.fee > 0 && (
+                      <tr>
+                        <td>Platform fee</td>
+                        <td>{formatCurrency(b.fee)}</td>
+                      </tr>
+                    )}
+                    {(b.taxAmount ?? 0) > 0 || (b.taxRate ?? 0) > 0 ? (
+                      <tr>
+                        <td>GST{b.taxRate !== undefined ? ` (${b.taxRate}%)` : ''}</td>
+                        <td>{formatCurrency(b.taxAmount ?? 0)}</td>
+                      </tr>
+                    ) : null}
                     {b.discount > 0 && (
                       <tr>
                         <td>Coupon</td>
